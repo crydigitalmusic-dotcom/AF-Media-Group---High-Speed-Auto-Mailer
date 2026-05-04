@@ -1,20 +1,20 @@
 import streamlit as st
 import smtplib
-import time  # ২ সেকেন্ড অপেক্ষার জন্য এটি যোগ করা হয়েছে
+import time
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
 # পেজ সেটআপ এবং ডিজাইন
 st.set_page_config(page_title="AF Media Fast Mailer", page_icon="🚀")
 
-# ব্যাকগ্রাউন্ড এবং বাটন ডিজাইন (ডার্ক থিম)
+# ডার্ক থিম ডিজাইন
 st.markdown("""
     <style>
     .stApp {
         background: linear-gradient(145deg, #0f0c29, #302b63, #24243e);
         color: white;
     }
-    .stTextInput>div>div>input, .stTextArea>div>div>textarea {
+    .stTextInput>div>div>input, .stTextArea>div>div>textarea, .stSelectbox>div>div>div {
         background-color: #1a1a2e !important;
         color: #00d2ff !important;
         border: 1px solid #00d2ff !important;
@@ -37,51 +37,53 @@ st.markdown("""
     </style>
     """, unsafe_allow_html=True)
 
-st.title("🚀 AF Media Fast Mailer")
-st.write("নিচ থেকে আপনার ইমেইল সেটিংস সেটআপ করুন এবং মেইল পাঠান।")
+st.title("🚀 AF Media Group Auto-Mailer")
 
 # --- সেটিং সেকশন (Sidebar) ---
 with st.sidebar:
-    st.header("⚙️ Email Configuration")
+    st.header("⚙️ Configuration")
     sender_email = st.text_input("আপনার জিমেইল এড্রেস", placeholder="example@gmail.com")
-    app_password = st.text_input("অ্যাপ পাসওয়ার্ড (App Password)", type="password", placeholder="xxxx xxxx xxxx xxxx")
-    st.info("টিপস: জিমেইল থেকে 'App Password' তৈরি করে এখানে ব্যবহার করুন।")
+    app_password = st.text_input("অ্যাপ পাসওয়ার্ড", type="password")
+    
+    st.divider()
+    
+    # কয় সেকেন্ড পর পর যাবে সেটি সিলেক্ট করার অপশন
+    delay_options = {
+        "২ সেকেন্ড": 2,
+        "৫ সেকেন্ড": 5,
+        "১০ সেকেন্ড": 10,
+        "৩০ সেকেন্ড": 30,
+        "১ মিনিট": 60,
+        "৫ মিনিট": 300,
+        "১০ মিনিট": 600,
+        "৩০ মিনিট": 1800
+    }
+    selected_delay_name = st.selectbox("মেইল পাঠানোর ব্যবধান সিলেক্ট করুন:", list(delay_options.keys()))
+    delay_seconds = delay_options[selected_delay_name]
 
-# --- মেইল পাঠানোর মেইন ফর্ম ---
-col1, col2 = st.columns(2)
-
-with col1:
-    receiver = st.text_input("📩 যার কাছে পাঠাবেন (Recipient)")
-    subject = st.text_input("📌 ইমেইল এর বিষয় (Subject)")
-
-with col2:
-    st.write("") # স্পেসের জন্য
-    st.write("Sender: ", sender_email if sender_email else "Not Set")
-
+# --- মেইল পাঠানোর ফর্ম ---
+receiver = st.text_input("📩 যার কাছে পাঠাবেন (Recipient)")
+subject = st.text_input("📌 ইমেইল এর বিষয় (Subject)")
 body = st.text_area("📝 আপনার বার্তাটি লিখুন (Message)", height=200)
 
-if st.button("🚀 Send Email Now"):
+if st.button("🚀 মেইল পাঠানো শুরু করুন"):
     if not sender_email or not app_password:
-        st.warning("⚠️ আগে সাইডবার থেকে আপনার ইমেইল এবং পাসওয়ার্ড সেট করুন!")
+        st.warning("⚠️ আগে সাইডবার থেকে ইমেইল ও পাসওয়ার্ড সেট করুন!")
     elif not receiver or not subject or not body:
         st.error("❌ সবগুলো বক্স পূরণ করুন!")
     else:
         try:
-            # প্রসেসিং স্ট্যাটাস দেখানো
-            with st.status("প্রসেসিং হচ্ছে... ২ সেকেন্ড অপেক্ষা করুন", expanded=True) as status:
-                st.write("সার্ভারের সাথে কানেক্ট হচ্ছে...")
-                time.sleep(2) # এখানে ২ সেকেন্ড সময় নেবে
+            with st.status(f"অপেক্ষা করুন... আপনার সিলেক্ট করা {selected_delay_name} ডিলে কাজ করছে।", expanded=True) as status:
+                st.write(f"বটটি এখন {selected_delay_name} বিরতি নেবে...")
+                time.sleep(delay_seconds) # আপনার সিলেক্ট করা সময় অনুযায়ী অপেক্ষা করবে
                 
-                # পাসওয়ার্ড থেকে স্পেস রিমুভ করা
                 final_password = app_password.replace(" ", "")
-                
                 msg = MIMEMultipart()
                 msg['From'] = sender_email
                 msg['To'] = receiver
                 msg['Subject'] = subject
                 msg.attach(MIMEText(body, 'plain'))
 
-                # সার্ভার কানেকশন
                 server = smtplib.SMTP('smtp.gmail.com', 587)
                 server.starttls()
                 server.login(sender_email, final_password)
@@ -90,11 +92,10 @@ if st.button("🚀 Send Email Now"):
                 
                 status.update(label="মেইল পাঠানো সম্পন্ন!", state="complete", expanded=False)
             
-            st.success(f"✅ অভিনন্দন মারুফ ভাই! মেইলটি {receiver} এর কাছে চলে গেছে।")
+            st.success(f"✅ মারুফ ভাই, মেইলটি {receiver} এর কাছে চলে গেছে।")
             st.balloons()
         except Exception as e:
             st.error(f"❌ সমস্যা হয়েছে: {e}")
-            st.info("চেক করুন: জিমেইলে 2-Step Verification অন আছে কি না এবং অ্যাপ পাসওয়ার্ড সঠিক কি না।")
 
 st.markdown("---")
 st.caption("Developed by MD Maruf | AF Media & CRY Digital Support")
