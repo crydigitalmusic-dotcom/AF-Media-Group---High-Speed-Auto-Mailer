@@ -1,5 +1,6 @@
 import streamlit as st
 import smtplib
+import time  # ২ সেকেন্ড অপেক্ষার জন্য এটি যোগ করা হয়েছে
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
@@ -43,7 +44,7 @@ st.write("নিচ থেকে আপনার ইমেইল সেটিং
 with st.sidebar:
     st.header("⚙️ Email Configuration")
     sender_email = st.text_input("আপনার জিমেইল এড্রেস", placeholder="example@gmail.com")
-    app_password = st.text_input("অ্যাপ পাসওয়ার্ড (App Password)", type="password", placeholder="xxxx xxxx xxxx xxxx")
+    app_password = st.text_input("অ্যাপ পাসওয়ার্ড (App Password)", type="password", placeholder="xxxx xxxx xxxx xxxx")
     st.info("টিপস: জিমেইল থেকে 'App Password' তৈরি করে এখানে ব্যবহার করুন।")
 
 # --- মেইল পাঠানোর মেইন ফর্ম ---
@@ -51,7 +52,7 @@ col1, col2 = st.columns(2)
 
 with col1:
     receiver = st.text_input("📩 যার কাছে পাঠাবেন (Recipient)")
-    subject = st.text_input("📌 ইমেইল এর বিষয় (Subject)")
+    subject = st.text_input("📌 ইমেইল এর বিষয় (Subject)")
 
 with col2:
     st.write("") # স্পেসের জন্য
@@ -61,32 +62,39 @@ body = st.text_area("📝 আপনার বার্তাটি লিখু�
 
 if st.button("🚀 Send Email Now"):
     if not sender_email or not app_password:
-        st.warning("⚠️ আগে সাইডবার থেকে আপনার ইমেইল এবং পাসওয়ার্ড সেট করুন!")
+        st.warning("⚠️ আগে সাইডবার থেকে আপনার ইমেইল এবং পাসওয়ার্ড সেট করুন!")
     elif not receiver or not subject or not body:
         st.error("❌ সবগুলো বক্স পূরণ করুন!")
     else:
         try:
-            # পাসওয়ার্ড থেকে স্পেস রিমুভ করা (নিরাপত্তার জন্য)
-            final_password = app_password.replace(" ", "")
-            
-            msg = MIMEMultipart()
-            msg['From'] = sender_email
-            msg['To'] = receiver
-            msg['Subject'] = subject
-            msg.attach(MIMEText(body, 'plain'))
+            # প্রসেসিং স্ট্যাটাস দেখানো
+            with st.status("প্রসেসিং হচ্ছে... ২ সেকেন্ড অপেক্ষা করুন", expanded=True) as status:
+                st.write("সার্ভারের সাথে কানেক্ট হচ্ছে...")
+                time.sleep(2) # এখানে ২ সেকেন্ড সময় নেবে
+                
+                # পাসওয়ার্ড থেকে স্পেস রিমুভ করা
+                final_password = app_password.replace(" ", "")
+                
+                msg = MIMEMultipart()
+                msg['From'] = sender_email
+                msg['To'] = receiver
+                msg['Subject'] = subject
+                msg.attach(MIMEText(body, 'plain'))
 
-            # সার্ভার কানেকশন
-            server = smtplib.SMTP('smtp.gmail.com', 587)
-            server.starttls()
-            server.login(sender_email, final_password)
-            server.sendmail(sender_email, receiver, msg.as_string())
-            server.quit()
+                # সার্ভার কানেকশন
+                server = smtplib.SMTP('smtp.gmail.com', 587)
+                server.starttls()
+                server.login(sender_email, final_password)
+                server.sendmail(sender_email, receiver, msg.as_string())
+                server.quit()
+                
+                status.update(label="মেইল পাঠানো সম্পন্ন!", state="complete", expanded=False)
             
             st.success(f"✅ অভিনন্দন মারুফ ভাই! মেইলটি {receiver} এর কাছে চলে গেছে।")
             st.balloons()
         except Exception as e:
-            st.error(f"❌ সমস্যা হয়েছে: {e}")
-            st.info("চেক করুন: জিমেইলে 2-Step Verification অন আছে কি না এবং অ্যাপ পাসওয়ার্ড সঠিক কি না।")
+            st.error(f"❌ সমস্যা হয়েছে: {e}")
+            st.info("চেক করুন: জিমেইলে 2-Step Verification অন আছে কি না এবং অ্যাপ পাসওয়ার্ড সঠিক কি না।")
 
 st.markdown("---")
 st.caption("Developed by MD Maruf | AF Media & CRY Digital Support")
