@@ -3,99 +3,134 @@ import smtplib
 import time
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from datetime import datetime
 
-# পেজ সেটআপ এবং ডিজাইন
-st.set_page_config(page_title="AF Media Fast Mailer", page_icon="🚀")
+# পেজ সেটআপ ও প্রফেশনাল ডার্ক ডিজাইন
+st.set_page_config(page_title="AF Media Unlimited Bot", page_icon="🔥", layout="wide")
 
-# ডার্ক থিম ডিজাইন
 st.markdown("""
     <style>
     .stApp {
-        background: linear-gradient(145deg, #0f0c29, #302b63, #24243e);
+        background: linear-gradient(135deg, #020024 0%, #090979 35%, #00d4ff 100%);
         color: white;
     }
-    .stTextInput>div>div>input, .stTextArea>div>div>textarea, .stSelectbox>div>div>div {
-        background-color: #1a1a2e !important;
-        color: #00d2ff !important;
-        border: 1px solid #00d2ff !important;
+    .stTextInput>div>div>input, .stTextArea>div>div>textarea {
+        background-color: rgba(0, 0, 0, 0.5) !important;
+        color: #00ffcc !important;
+        border: 2px solid #00ffcc !important;
     }
     .stButton>button {
-        background: linear-gradient(90deg, #00d2ff 0%, #3a7bd5 100%);
+        background: linear-gradient(90deg, #ff8c00 0%, #ff0080 100%);
         color: white;
         font-weight: bold;
+        border-radius: 30px;
         border: none;
-        padding: 10px 20px;
-        transition: 0.3s;
+        height: 50px;
+        width: 100%;
+        font-size: 20px;
     }
-    .stButton>button:hover {
-        transform: scale(1.02);
-        box-shadow: 0px 0px 15px #00d2ff;
-    }
-    h1 {
-        text-shadow: 2px 2px 10px #00d2ff;
+    .status-box {
+        padding: 20px;
+        border-radius: 15px;
+        background-color: rgba(255, 255, 255, 0.1);
+        border: 1px solid #00ffcc;
+        text-align: center;
     }
     </style>
     """, unsafe_allow_html=True)
 
-st.title("🚀 AF Media Group Auto-Mailer")
+st.title("🔥 AF Media Unlimited Auto-Mailer Pro")
+st.write("একবার স্টার্ট দিন, আর বারবার ক্লিক করার ঝামেলা নেই!")
 
-# --- সেটিং সেকশন (Sidebar) ---
+# --- কনফিগারেশন সাইডবার ---
 with st.sidebar:
-    st.header("⚙️ Configuration")
-    sender_email = st.text_input("আপনার জিমেইল এড্রেস", placeholder="example@gmail.com")
-    app_password = st.text_input("অ্যাপ পাসওয়ার্ড", type="password")
+    st.header("⚙️ সেটিংস প্যানেল")
+    email_user = st.text_input("আপনার জিমেইল", placeholder="ughh41053@gmail.com")
+    email_pass = st.text_input("অ্যাপ পাসওয়ার্ড", type="password", placeholder="পাসওয়ার্ড দিন")
     
     st.divider()
     
-    # কয় সেকেন্ড পর পর যাবে সেটি সিলেক্ট করার অপশন
-    delay_options = {
-        "২ সেকেন্ড": 2,
-        "৫ সেকেন্ড": 5,
-        "১০ সেকেন্ড": 10,
-        "৩০ সেকেন্ড": 30,
-        "১ মিনিট": 60,
-        "৫ মিনিট": 300,
-        "১০ মিনিট": 600,
-        "৩০ মিনিট": 1800
-    }
-    selected_delay_name = st.selectbox("মেইল পাঠানোর ব্যবধান সিলেক্ট করুন:", list(delay_options.keys()))
-    delay_seconds = delay_options[selected_delay_name]
+    delay = st.slider("প্রতি মেইলের মাঝখানে বিরতি (সেকেন্ড)", 1, 60, 2)
+    st.info(f"বটটি প্রতি {delay} সেকেন্ড পর পর একটি করে মেইল পাঠাবে।")
+    
+    st.divider()
+    st.caption("Developed by MD Maruf | CRY Digital")
 
-# --- মেইল পাঠানোর ফর্ম ---
-receiver = st.text_input("📩 যার কাছে পাঠাবেন (Recipient)")
-subject = st.text_input("📌 ইমেইল এর বিষয় (Subject)")
-body = st.text_area("📝 আপনার বার্তাটি লিখুন (Message)", height=200)
+# --- মেইল কন্টেন্ট ---
+col1, col2 = st.columns([1, 1])
 
-if st.button("🚀 মেইল পাঠানো শুরু করুন"):
-    if not sender_email or not app_password:
-        st.warning("⚠️ আগে সাইডবার থেকে ইমেইল ও পাসওয়ার্ড সেট করুন!")
-    elif not receiver or not subject or not body:
-        st.error("❌ সবগুলো বক্স পূরণ করুন!")
+with col1:
+    target_email = st.text_input("📩 প্রাপকের ইমেইল (To)")
+    mail_subject = st.text_input("📌 ইমেইল সাবজেক্ট")
+    
+with col2:
+    mail_body = st.text_area("📝 মেসেজ বডি", height=150)
+
+# সেশন স্টেট কন্ট্রোল
+if 'run_bot' not in st.session_state:
+    st.session_state.run_bot = False
+
+# বাটন সেকশন
+btn_col1, btn_col2 = st.columns(2)
+
+with btn_col1:
+    if st.button("🚀 আনলিমিটেড পাঠানো শুরু করুন"):
+        st.session_state.run_bot = True
+
+with btn_col2:
+    if st.button("🛑 বট থামিয়ে দিন"):
+        st.session_state.run_bot = False
+
+# --- লুপ সেকশন ---
+if st.session_state.run_bot:
+    if not email_user or not email_pass or not target_email:
+        st.error("⚠️ দয়াকরে জিমেইল, পাসওয়ার্ড এবং প্রাপকের ঠিকানা দিন!")
+        st.session_state.run_bot = False
     else:
+        counter = 0
+        start_time = datetime.now().strftime("%H:%M:%S")
+        
+        # স্ট্যাটাস ডিসপ্লে এরিয়া
+        info_area = st.empty()
+        
         try:
-            with st.status(f"অপেক্ষা করুন... আপনার সিলেক্ট করা {selected_delay_name} ডিলে কাজ করছে।", expanded=True) as status:
-                st.write(f"বটটি এখন {selected_delay_name} বিরতি নেবে...")
-                time.sleep(delay_seconds) # আপনার সিলেক্ট করা সময় অনুযায়ী অপেক্ষা করবে
-                
-                final_password = app_password.replace(" ", "")
-                msg = MIMEMultipart()
-                msg['From'] = sender_email
-                msg['To'] = receiver
-                msg['Subject'] = subject
-                msg.attach(MIMEText(body, 'plain'))
-
-                server = smtplib.SMTP('smtp.gmail.com', 587)
-                server.starttls()
-                server.login(sender_email, final_password)
-                server.sendmail(sender_email, receiver, msg.as_string())
-                server.quit()
-                
-                status.update(label="মেইল পাঠানো সম্পন্ন!", state="complete", expanded=False)
+            # সার্ভার লগইন (একবার লগইন করে লুপ চালানো সেফ এবং ফাস্ট)
+            clean_pw = email_pass.replace(" ", "")
+            server = smtplib.SMTP('smtp.gmail.com', 587)
+            server.starttls()
+            server.login(email_user, clean_pw)
             
-            st.success(f"✅ মারুফ ভাই, মেইলটি {receiver} এর কাছে চলে গেছে।")
-            st.balloons()
+            while st.session_state.run_bot:
+                counter += 1
+                
+                # ইমেইল তৈরি
+                msg = MIMEMultipart()
+                msg['From'] = email_user
+                msg['To'] = target_email
+                # সাবজেক্টে ইউনিক আইডি যোগ করা যাতে জিমেইল স্প্যাম না ধরে
+                msg['Subject'] = f"{mail_subject} (ID: {counter})"
+                msg.attach(MIMEText(mail_body, 'plain'))
+                
+                # মেইল সেন্ড
+                server.sendmail(email_user, target_email, msg.as_string())
+                
+                # রিয়েল টাইম আপডেট
+                with info_area.container():
+                    st.markdown(f"""
+                    <div class="status-box">
+                        <h2 style="color: #00ffcc;">বট এখন লাইভ রান হচ্ছে...</h2>
+                        <p style="font-size: 25px;">মোট মেইল পাঠানো হয়েছে: <b>{counter}</b> টি</p>
+                        <p>শুরু হয়েছে: {start_time} | বিরতি: {delay} সেকেন্ড</p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                
+                time.sleep(delay)
+                
+            server.quit()
+            
         except Exception as e:
-            st.error(f"❌ সমস্যা হয়েছে: {e}")
+            st.error(f"❌ কানেকশনে সমস্যা হয়েছে: {e}")
+            st.session_state.run_bot = False
 
 st.markdown("---")
-st.caption("Developed by MD Maruf | AF Media & CRY Digital Support")
+st.write("⚠️ **সতর্কতা:** আনলিমিটেড পাঠানোর সময় অন্তত ২-৫ সেকেন্ড গ্যাপ রাখুন, নাহলে জিমেইল আপনার অ্যাকাউন্ট সাময়িকভাবে ব্লক করতে পারে।")
